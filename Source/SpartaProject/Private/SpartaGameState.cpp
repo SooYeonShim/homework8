@@ -74,8 +74,8 @@ void ASpartaGameState::OnGameOver()
 			SpartaPlayerController->SetPause(true); // 일시정지
 			SpartaPlayerController->ShowMainMenu(true); // 레벨이 오픈될 때마다 UI는 HUD로 전환
 		}
-	}
 
+	}
 }
 
 void ASpartaGameState::StartLevel()
@@ -89,6 +89,14 @@ void ASpartaGameState::StartLevel()
 	// UI - 게임 종료 이후 재시작을 할 수 있다.
 
 	// 레벨이 시작될 때 동작
+	// 1. 페이드 인 효과 호출 (PlayerController를 통해)
+	if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+	{
+		if (ASpartaPlayerController* SpartaPC = Cast<ASpartaPlayerController>(PC))
+		{
+			SpartaPC->ShowFadeInEffect(); // Fade In 애니메이션 재생 함수
+		}
+	}
 
 	// HUD
 	if (APlayerController* PlayerController = GetWorld()->GetFirstPlayerController())
@@ -128,16 +136,15 @@ void ASpartaGameState::OnCoinCollected()
 
 	if (SpawnedCoinCount > 0 && CollectedCoinCount >= SpawnedCoinCount)
 	{
-		// 타이머가 만료되어 웨이브가 넘어가는 것과 같은 로직을 실행해야 합니다.
-		// 먼저 현재 돌아가고 있는 웨이브 타이머를 끕니다. (중복 실행 방지)
+		// 현재 웨이브 타이머 끄기
 		GetWorldTimerManager().ClearTimer(WaveTimerHandle);
 
-		// [중요] 다음 웨이브로 갈지, 레벨을 끝낼지 판단
+		// 다음 웨이브로 갈지, 레벨을 끝낼지 판단
 		CurrentWaveIndex++;
 
 		if (CurrentWaveIndex < MaxWaveIndex)
 		{
-			// 아직 다음 웨이브가 남아있다면 즉시 다음 웨이브 시작!
+			// 아직 다음 웨이브가 남아있다면 즉시 다음 웨이브 시작
 			StartWave();
 		}
 		else
@@ -158,8 +165,22 @@ void ASpartaGameState::UpdateHUD()
 			{
 				if (UTextBlock* TimeText = Cast<UTextBlock>(HUDWidget->GetWidgetFromName(TEXT("Time"))))
 				{
-					float RemainingTime = GetWorldTimerManager().GetTimerRemaining(WaveTimerHandle); // 레벨의 남은 시간 출력
-					TimeText->SetText(FText::FromString(FString::Printf(TEXT("Time: %.0f"), RemainingTime))); // 위젯의 텍스트를 세팅
+					// 1. 타이머의 남은 시간을 가져오되, 만료 시(-1.0f) 0으로 보정 후 올림 처리
+					float RemainingTime = GetWorldTimerManager().GetTimerRemaining(WaveTimerHandle);
+					int32 CeilTime = FMath::CeilToInt(FMath::Max(RemainingTime, 0.0f));
+
+					// 2. 위젯의 텍스트를 한 번만 세팅
+					TimeText->SetText(FText::FromString(FString::Printf(TEXT("Time: %d"), CeilTime)));
+
+					// 3. 남은 시간에 따른 색상 변경 (CeilTime이 10 이하일 때)
+					if (CeilTime <= 10)
+					{
+						TimeText->SetColorAndOpacity(FSlateColor(FLinearColor::Red));
+					}
+					else
+					{
+						TimeText->SetColorAndOpacity(FSlateColor(FLinearColor::White));
+					}
 				}
 				if (UTextBlock* ScoreText = Cast<UTextBlock>(HUDWidget->GetWidgetFromName(TEXT("Score"))))
 				{
@@ -204,7 +225,7 @@ void ASpartaGameState::EndLevel()
 		USpartaGameInstance* SpartaGameInstance = Cast<USpartaGameInstance>(GameInstance);
 		if (SpartaGameInstance)
 		{
-			AddScore(Score);
+			// AddScore(Score);
 			SpartaGameInstance->CurrentLevelIndex = CurrentLevelIndex;
 		}
 	}

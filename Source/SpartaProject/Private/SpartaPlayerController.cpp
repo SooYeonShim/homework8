@@ -15,7 +15,9 @@ ASpartaPlayerController::ASpartaPlayerController()
 	HUDWidgetClass(nullptr),
 	HUDWidgetInstance(nullptr),
 	MainMenuWidgetClass(nullptr),
-	MainMenuWidgetInstance(nullptr)
+	MainMenuWidgetInstance(nullptr),
+	EffectWidgetClass(nullptr),
+	EffectWidgetInstance(nullptr)
 {
 }
 
@@ -65,6 +67,12 @@ void ASpartaPlayerController::BeginPlay()
 	}
 }
 
+void ASpartaPlayerController::ExitGame()
+{
+	// 게임 종료
+	UKismetSystemLibrary::QuitGame(GetWorld(), this, EQuitPreference::Quit, false);
+}
+
 void ASpartaPlayerController::ShowMainMenu(bool bIsRestart)
 {
 
@@ -100,6 +108,20 @@ void ASpartaPlayerController::ShowMainMenu(bool bIsRestart)
 			else
 			{
 				ButtonText->SetText(FText::FromString(TEXT("Start")));
+			}
+		}
+
+		if (UWidget* TitleImage = MainMenuWidgetInstance->GetWidgetFromName(TEXT("Title")))
+		{
+			if (bIsRestart)
+			{
+				// 게임 오버(재시작) 상황이면 타이틀을 숨김
+				TitleImage->SetVisibility(ESlateVisibility::Collapsed);
+			}
+			else
+			{
+				// 처음 시작 상황이면 타이틀을 보여줌
+				TitleImage->SetVisibility(ESlateVisibility::Visible);
 			}
 		}
 
@@ -171,6 +193,25 @@ void ASpartaPlayerController::ShowGameHUD()
 		{
 			SpartaGameState->UpdateHUD();
 		}
+	}
+}
+
+void ASpartaPlayerController::ShowFadeInEffect()
+{
+	if (EffectWidgetClass)
+	{
+		EffectWidgetInstance = CreateWidget<UUserWidget>(this, EffectWidgetClass);
+		if (EffectWidgetInstance)
+		{
+			EffectWidgetInstance->AddToViewport(100);
+			//UFunction* PlayFadeInEffect = EffectWidgetInstance->FindFunction(FName("PlayFadeInEffect"));
+			//if (PlayFadeInEffect)
+			//{
+			//	EffectWidgetInstance->ProcessEvent(PlayFadeInEffect, nullptr); // 인자가 없는 함수일 경우에는 nullptr 붙이고 ProcessEvent로 실행한다.
+			//}
+
+		}
+
 	}
 }
 
